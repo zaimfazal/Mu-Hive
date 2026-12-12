@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from psycopg2.extras import RealDictCursor
 from src.db.connection import db_conn
@@ -205,7 +206,15 @@ class DatabaseFacade:
         return self.scrapes.insert_queue(title, link, primary_ig, source_engine, status, data)
 
     def get_unprocessed_for_intelligence(self, limit=15):
-        """Fetch items that are scraped but not yet evaluated by LLM."""
+        """Fetch items that are scraped but not yet evaluated by LLM.
+
+        First-party vendor posts (OpenAI, DeepMind, Anthropic...) outrank
+        aggregator traffic: they are the model/product releases users look
+        for, and a 90-doc daily cap cannot classify the whole feed intake.
+        """
+        from src.config.sources import FIRST_PARTY_DOMAINS
+
+        first_party = "|".join(re.escape(domain) for domain in FIRST_PARTY_DOMAINS)
         query = """
             SELECT * FROM scraped_data
             WHERE status = 'scraped'
@@ -215,10 +224,11 @@ class DatabaseFacade:
         query += """
             ORDER BY
                 CASE WHEN source = 'RSS' THEN 0 ELSE 1 END,
+                CASE WHEN url ~* %s THEN 0 ELSE 1 END,
                 scraped_at DESC
             LIMIT %s;
         """
-        params.append(limit)
+        params.extend([first_party, limit])
 
         with db_conn.get_cursor(factory=RealDictCursor) as cur:
             cur.execute(query, tuple(params))

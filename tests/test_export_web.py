@@ -45,6 +45,8 @@ def test_export_groups_events_and_news_by_interest_group(tmp_path, monkeypatch):
                     {"id": 2, "title": "A story", "ig": "Web Development", "category": "News", "apply_link": "u2"},
                     {"id": 3, "title": "Old", "ig": "AI", "category": "Hackathons", "apply_link": "u3", "deadline": "2020-01-01T00:00:00+05:30"},
                     {"id": 4, "title": "Legacy story", "ig": "Data Science", "category": "News", "apply_link": "u4"},
+                    {"id": 5, "title": "Legacy story", "ig": "AI", "category": "News", "apply_link": "u4"},
+                    {"id": 6, "title": "Ancient", "ig": "AI", "category": "News", "apply_link": "u6"},
                 ],
                 [
                     {"event_id": 1, "ig_name": "AI"},
@@ -52,7 +54,10 @@ def test_export_groups_events_and_news_by_interest_group(tmp_path, monkeypatch):
                     {"event_id": 2, "ig_name": "Web Development"},
                     {"event_id": 3, "ig_name": "AI"},
                 ],
-                [{"url": "u2", "source": "Example"}],
+                [
+                    {"url": "u2", "source": "Example"},
+                    {"url": "u6", "source": "Example", "published_at": "1577836800"},
+                ],
             ]
         ),
     )
@@ -64,6 +69,7 @@ def test_export_groups_events_and_news_by_interest_group(tmp_path, monkeypatch):
     assert groups["AI"]["events"][0]["summary"] == "Both & more"
     assert [e["title"] for e in groups["Web Development"]["events"]] == ["Both"]
     assert [n["source"] for n in groups["Web Development"]["news"]] == ["Example"]
-    # Legacy merged IG names fold into the surviving group.
+    # Legacy merged IG names fold into the surviving group, without duplication.
     assert [n["title"] for n in groups["AI"]["news"]] == ["Legacy story"]
+    assert "Ancient" not in [n["title"] for n in groups["AI"]["news"]]
     assert (tmp_path / "data.json").exists()

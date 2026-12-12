@@ -17,6 +17,7 @@ from src.db.connection import db_conn
 
 TAG_RE = re.compile(r"<[^>]+>")
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}")
+NEWS_MAX_AGE_DAYS = 30
 
 
 def _json_value(value):
@@ -49,7 +50,30 @@ def _deadline_and_days_left(row: dict) -> tuple[str | None, int | None]:
     return raw, (int(stored) if stored is not None else None)
 
 
-def _clean_event(row: dict, source: str | None) -> dict:
+def _published_at(row: dict, epoch) -> str:
+    """Prefer the article's real publish time over our scrape time."""
+    if epoch:
+        try:
+            return datetime.fromtimestamp(int(epoch), tz=timezone.utc).isoformat()
+        except (TypeError, ValueError, OSError):
+            pass
+    return _json_value(row.get("created_at"))
+
+
+def _older_than(iso: str | None, max_days: int) -> bool:
+    """True when an ISO timestamp is older than max_days (unknown => keep)."""
+    if not iso:
+        return False
+    try:
+        when = datetime.fromisoformat(str(iso))
+    except ValueError:
+        return False
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return when < datetime.now(timezone.utc) - timedelta(days=max_days)
+
+
+def _clean_event(row: dict, source: str | None, epoch=None) -> dict:
     deadline, days_left = _deadline_and_days_left(row)
     return {
         "title": _text(row.get("title")),
@@ -62,7 +86,7 @@ def _clean_event(row: dict, source: str | None) -> dict:
         "days_left": days_left,
         "score": row.get("validity_score"),
         "source": source,
-        "published_at": _json_value(row.get("created_at")),
+        "published_at": _published_at(row, epoch),
     }
 
 
@@ -83,21 +107,31 @@ def export(output: Path) -> dict:
         for row in cur.fetchall():
             memberships.setdefault(row["event_id"], set()).add(row["ig_name"])
 
-        cur.execute("SELECT url, source FROM scraped_data WHERE source IS NOT NULL")
+        cur.execute(
+            "SELECT url, source, data->>'published_at' AS published_at "
+            "FROM scraped_data WHERE source IS NOT NULL OR data ? 'published_at'"
+        )
         sources: dict[str, str] = {}
+        published: dict[str, str] = {}
         for row in cur.fetchall():
-            sources.setdefault(row["url"], row["source"])
+            if row["source"]:
+                sources.setdefault(row["url"], row["source"])
+            if row.get("published_at"):
+                published.setdefault(row["url"], row["published_at"])
 
     by_ig: dict[str, dict[str, list[dict]]] = {
         ig.name: {"events": [], "news": []} for ig in registry.all_active()
     }
     lookup = {ig.name.lower(): ig.name for ig in registry.all_active()}
+    seen_items: set[tuple[str, str, str]] = set()
 
     for row in events:
         ig_names = set(memberships.get(row["id"], set()))
         if row.get("ig"):
             ig_names.add(row["ig"])
-        item = _clean_event(row, sources.get(row.get("apply_link")))
+        url = row.get("apply_link")
+        item = _clean_event(row, sources.get(url), published.get(url))
+        bucket = "news" if str(row.get("category", "")).lower() == "news" else "events"
         if item["days_left"] is not None and item["days_left"] < 0:
             continue
         created = row.get("created_at")
@@ -106,7 +140,9 @@ def export(output: Path) -> dict:
             and isinstance(created, datetime)
             and created < datetime.now(timezone.utc) - timedelta(days=30)
         ):
-            continue  # undated and stale: cannot tell if still open
+            continue
+        if bucket == "news" and _older_than(item["published_at"], NEWS_MAX_AGE_DAYS):
+            continue
         for raw_name in ig_names:
             # Legacy rows may still carry merged IG names (e.g. "Data Science").
             name = registry.normalize(raw_name) or lookup.get(
@@ -114,7 +150,10 @@ def export(output: Path) -> dict:
             )
             if not name:
                 continue
-            bucket = "news" if str(row.get("category", "")).lower() == "news" else "events"
+            key = (name, bucket, url or item["title"])
+            if key in seen_items:
+                continue  # same article attributed to a merged/legacy IG
+            seen_items.add(key)
             by_ig[name][bucket].append(item)
 
     groups = []
@@ -129,7 +168,11 @@ def export(output: Path) -> dict:
                 "name": ig.name,
                 "description": ig.description,
                 "events": events_for_ig[:12],
-                "news": by_ig[ig.name]["news"][:12],
+                "news": sorted(
+                    by_ig[ig.name]["news"],
+                    key=lambda n: n["published_at"] or "",
+                    reverse=True,
+                )[:12],
             }
         )
 
