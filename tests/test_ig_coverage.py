@@ -27,7 +27,7 @@ REQUESTED_IGS = {
     "AI": "AI",
     "Data Structures and Algorithm": "Data Structures and Algorithm",
     "Blockchain": "Blockchain",
-    "Data Science": "Data Science",
+    "Data Science": "AI",  # merged into AI
     "Web Development": "Web Development",
     "Quantum Technologies": "Quantum Computing",
     "Internet Of Things (IOT) And Robotics": "Internet Of Things (IOT) And Robotics",
@@ -111,7 +111,7 @@ class TestRequestedIgCoverage(unittest.TestCase):
     def test_shared_feed_keeps_both_ig_owners(self):
         grouped = group_feeds_by_url(ALL_RSS_FEEDS)
         owners = grouped.get("https://www.kdnuggets.com/feed", [])
-        self.assertIn("Data Science", owners)
+        self.assertIn("AI", owners)
         self.assertIn("Data Analytics", owners)
 
 

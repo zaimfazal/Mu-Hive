@@ -7,7 +7,7 @@ logger = logging.getLogger(__name__)
 
 # Kept for backward compatibility (imported by legacy modules/tests).
 # Active production paths enumerate registry.all_active_names() instead.
-MVP_IGS = ["AI", "Data Science", "Web Development", "Cyber Security", "UI/UX"]
+MVP_IGS = ["AI", "Web Development", "Cyber Security", "UI/UX"]
 
 # Curated terminal preview limit per IG per category (unchanged).
 PLANNER_PER_IG_LIMIT = 5

@@ -1,8 +1,8 @@
-name: Weekly Scraper
+name: Daily Scraper
 
 on:
   schedule:
-    - cron: "0 15 * * 0" # Every Sunday 8:30 PM IST
+    - cron: "30 0 * * *" # Daily 6:00 AM IST
   workflow_dispatch:
 
 jobs:
@@ -12,6 +12,8 @@ jobs:
 
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # 90/day drains fresh RSS intake across all IGs (~15k tokens per 30 docs).
+      INTELLIGENCE_MAX_DOCS_PER_RUN: 90
       GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
       GMAIL_SENDER: ${{ secrets.GMAIL_SENDER }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}

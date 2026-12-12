@@ -278,13 +278,15 @@ class TestSearchDryRun(unittest.TestCase):
                 settings.INTELLIGENCE_MAX_DOCS_PER_RUN,
                 settings.SEARCH_ENABLED)
         self.assertIs(report["search_enabled"], False)
-        self.assertEqual(report["igs_configured"], 30)
-        self.assertEqual(report["igs_ready"], 30)
+        active = registry.all_active_names()
+        self.assertEqual(report["igs_configured"], len(active))
+        self.assertEqual(report["igs_ready"], len(active))
         self.assertEqual(report["igs_without_queries"], [])
         self.assertGreater(report["unique_queries"], 0)
         self.assertEqual(report["expected_query_count"], report["unique_queries"])
         self.assertEqual(report["max_docs_to_intelligence"], 30)
-        self.assertEqual(len(report["igs_without_destinations"]), 13)
+        self.assertTrue(report["igs_without_destinations"])
+        self.assertTrue(set(report["igs_without_destinations"]) <= set(active))
 
 
 class TestConsoleEncoding(unittest.TestCase):

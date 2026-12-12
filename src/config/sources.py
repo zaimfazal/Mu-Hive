@@ -3,6 +3,18 @@
 # Note: feedparser.USER_AGENT is configured globally in the agents to prevent
 # blocking from sites like openai.com and blog.google.
 
+from urllib.parse import quote_plus
+
+
+def _gnews(query: str) -> str:
+    """Google News topic feed: works for IGs with no dedicated blog RSS."""
+    return (
+        "https://news.google.com/rss/search?q="
+        + quote_plus(query)
+        + "&hl=en-US&gl=US&ceid=US:en"
+    )
+
+
 AI_RSS_FEEDS = [
     # --- Major Tech & AI News ---
     "https://openai.com/news/rss.xml",
@@ -28,7 +40,15 @@ AI_RSS_FEEDS = [
 
     # --- Aggregated / Community ---
     "https://hnrss.org/frontpage?q=AI",
-    "https://hnrss.org/best",  # Community-curated best stories — high signal
+    "https://hnrss.org/best",  # Community-curated best stories - high signal
+
+    # --- Model / product releases (was Data Science + Generative AI) ---
+    "https://medium.com/feed/kaggle-blog",
+    "https://towardsdatascience.com/feed",
+    "https://www.kdnuggets.com/feed",
+    "https://databricks.com/feed",
+    "https://aws.amazon.com/blogs/big-data/feed/",
+    "https://machinelearningmastery.com/blog/feed/",
 ]
 
 
@@ -72,17 +92,6 @@ CYBER_SEC_RSS_FEEDS = [
     "https://www.infosecurity-magazine.com/rss/news/",  # Infosecurity Magazine — industry news
     "https://www.cybersecuritydive.com/feeds/news/",    # Cybersecurity Dive — enterprise security
     "https://blog.qualys.com/feed",                # Qualys — vulnerability research
-]
-
-DATA_SCIENCE_RSS_FEEDS = [
-    "https://medium.com/feed/kaggle-blog",
-    "https://towardsdatascience.com/feed",
-    "https://www.kdnuggets.com/feed",
-    # --- Added: balance coverage (3 → 8 feeds) ---
-    "https://databricks.com/feed",                 # Databricks — lakehouse, Spark, data engineering
-    "https://aws.amazon.com/blogs/big-data/feed/", # AWS Big Data — cloud data engineering
-    "https://blogs.sas.com/content/feed/",         # SAS — analytics industry insights
-    "https://machinelearningmastery.com/blog/feed/",  # ML Mastery — practical ML tutorials
 ]
 
 DEVOPS_RSS_FEEDS = [
@@ -151,12 +160,95 @@ IOT_ROBOTICS_RSS_FEEDS = [
     "https://spectrum.ieee.org/feeds/topic/consumer-electronics.rss",  # IEEE Spectrum — devices
 ]
 
+MOBILE_RSS_FEEDS = [
+    "https://android-developers.googleblog.com/feeds/posts/default",
+    "https://reactnative.dev/blog/rss.xml",
+    _gnews("mobile app development iOS Android"),
+]
+
+PRODUCT_MANAGEMENT_RSS_FEEDS = [
+    "https://www.svpg.com/feed/",
+    _gnews("product management SaaS"),
+]
+
+ENTREPRENEURSHIP_RSS_FEEDS = [
+    "https://www.entrepreneur.com/latest.rss",
+    _gnews("startups entrepreneurship funding"),
+]
+
+AR_VR_RSS_FEEDS = [
+    "https://www.roadtovr.com/feed/",
+    "https://uploadvr.com/feed/",
+    _gnews("AR VR headset spatial computing"),
+]
+
+SPACE_RSS_FEEDS = [
+    "https://spacenews.com/feed/",
+    "https://www.nasa.gov/rss/dyn/breaking_news.rss",
+    _gnews("space exploration satellite launch"),
+]
+
+QA_RSS_FEEDS = [
+    _gnews("software testing quality assurance automation"),
+]
+
+DIGITAL_MARKETING_RSS_FEEDS = [
+    "https://blog.hubspot.com/marketing/rss.xml",
+    _gnews("digital marketing SEO social media"),
+]
+
+HR_RSS_FEEDS = [
+    "https://www.hrdive.com/feeds/news/",
+    _gnews("human resources workplace hiring"),
+]
+
+PROJECT_MANAGEMENT_RSS_FEEDS = [
+    _gnews("project management agile delivery"),
+]
+
+STRATEGIC_LEADERSHIP_RSS_FEEDS = [
+    _gnews("business leadership strategy management"),
+]
+
+CREATIVE_DESIGN_RSS_FEEDS = [
+    "https://www.creativebloq.com/feeds/tag/design",
+    "https://abduzeedo.com/rss.xml",
+    _gnews("graphic design branding illustration"),
+]
+
+NO_CODE_RSS_FEEDS = [
+    "https://zapier.com/blog/feeds/latest/",
+    _gnews("no code low code automation"),
+]
+
+BECKN_RSS_FEEDS = [
+    _gnews("beckn protocol ONDC open network"),
+]
+
+CIVIL_RSS_FEEDS = [
+    "https://www.constructiondive.com/feeds/news/",
+    _gnews("civil engineering infrastructure construction"),
+]
+
+COMICS_RSS_FEEDS = [
+    "https://www.comicsbeat.com/feed/",
+    _gnews("comics graphic novels manga"),
+]
+
+MUV_RSS_FEEDS = [
+    _gnews("mulearn"),
+]
+
+GENERAL_TECH_RSS_FEEDS = [
+    "https://feeds.arstechnica.com/arstechnica/index",
+    _gnews("technology industry news"),
+]
+
 ALL_RSS_FEEDS = {
     "AI": AI_RSS_FEEDS,
     "Web Development": WEB_DEV_RSS_FEEDS,
     "UI/UX": UI_UX_RSS_FEEDS,
     "Cyber Security": CYBER_SEC_RSS_FEEDS,
-    "Data Science": DATA_SCIENCE_RSS_FEEDS,
     "Devops": DEVOPS_RSS_FEEDS,
     "Game Dev": GAME_DEV_RSS_FEEDS,
     "Data Analytics": DATA_ANALYTICS_RSS_FEEDS,
@@ -164,6 +256,23 @@ ALL_RSS_FEEDS = {
     "Blockchain": BLOCKCHAIN_RSS_FEEDS,
     "Quantum Computing": QUANTUM_RSS_FEEDS,
     "Internet Of Things (IOT) And Robotics": IOT_ROBOTICS_RSS_FEEDS,
+    "Mobile Development": MOBILE_RSS_FEEDS,
+    "Product Management": PRODUCT_MANAGEMENT_RSS_FEEDS,
+    "Entrepreneurship": ENTREPRENEURSHIP_RSS_FEEDS,
+    "Ar Vr Mr": AR_VR_RSS_FEEDS,
+    "Space": SPACE_RSS_FEEDS,
+    "Quality Assurance": QA_RSS_FEEDS,
+    "Digital Marketing": DIGITAL_MARKETING_RSS_FEEDS,
+    "Human Resources": HR_RSS_FEEDS,
+    "Project Management": PROJECT_MANAGEMENT_RSS_FEEDS,
+    "Strategic Leadership": STRATEGIC_LEADERSHIP_RSS_FEEDS,
+    "Creative Design": CREATIVE_DESIGN_RSS_FEEDS,
+    "No Or Low Code": NO_CODE_RSS_FEEDS,
+    "Beckn": BECKN_RSS_FEEDS,
+    "Civil": CIVIL_RSS_FEEDS,
+    "Comics": COMICS_RSS_FEEDS,
+    "MuV": MUV_RSS_FEEDS,
+    "General Tech": GENERAL_TECH_RSS_FEEDS,
 }
 
 

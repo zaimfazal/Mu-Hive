@@ -4,42 +4,58 @@
 interest_groups:
   - id: "ai"
     name: "AI"
-    description: "Artificial intelligence, core machine learning, deep neural networks, computer vision, AI agents, foundation models."
-    keywords: ["artificial intelligence", " ai ", "ai challenge", "neural network", "deep learning", "computer vision", "ai agent", "autonomous ai", "ai platform", "intelligent system", "machine learning", " ml ", "nlp", "transformer"]
-    aliases: ["ai", "artificial intelligence", "ml", "machine learning"]
+    description: "Artificial intelligence, machine learning, deep learning, LLMs and generative AI, computer vision, data science, AI agents, foundation models."
+    keywords:
+      - artificial intelligence
+      - " ai "
+      - ai challenge
+      - neural network
+      - deep learning
+      - computer vision
+      - ai agent
+      - autonomous ai
+      - ai platform
+      - intelligent system
+      - machine learning
+      - " ml "
+      - nlp
+      - transformer
+      - generative
+      - llm
+      - gpt
+      - gemini
+      - openai
+      - anthropic
+      - claude
+      - llama
+      - mistral
+      - diffusion
+      - text-to-image
+      - stable diffusion
+      - prompt engineering
+      - genai
+      - chatbot
+      - foundation model
+      - model release
+      - multimodal
+      - data science
+      - datathon
+      - kaggle
+      - pandas
+      - statistics
+      - dataset
+      - jupyter
+      - big data
+      - data pipeline
+      - scikit learn
+    aliases: ["ai", "artificial intelligence", "ml", "machine learning", "generative ai", "gen ai", "genai", "llm", "data science", "datascience"]
     search_queries:
-      news: ["artificial intelligence AI breakthroughs 2026", "machine learning model releases"]
-      hackathons: ["AI machine learning hackathon 2026"]
+      news: ["artificial intelligence AI breakthroughs 2026", "machine learning model releases", "generative AI LLM updates 2026", "data science analytics trends 2026"]
+      hackathons: ["AI machine learning hackathon 2026", "Generative AI hackathon GenAI", "data science Kaggle hackathon 2026"]
     negative_indicators: ["malware", "phishing", "ransomware", "semiconductor manufacturing"]
     is_active: true
     zulip_channel: "AI IG"
     email: "ai-digest@mulearn.org"
-
-  - id: "generative_ai"
-    name: "Generative AI"
-    description: "LLMs, diffusion models, generative media, text-to-image/video, prompt engineering, conversational AI agents."
-    keywords: ["generative", "llm", "gpt", "diffusion", "text-to-image", "stable diffusion", "prompt engineering", "genai", "gemini", "openai", "llama", "mistral", "chatbot", "foundation model"]
-    aliases: ["generative ai", "gen ai", "genai", "llm"]
-    search_queries:
-      news: ["generative AI LLM updates 2026", "diffusion models news"]
-      hackathons: ["Generative AI hackathon GenAI"]
-    negative_indicators: []
-    is_active: true
-    zulip_channel: "AI IG"
-    email: null
-
-  - id: "data_science"
-    name: "Data Science"
-    description: "Statistical modeling, exploratory data analysis, Kaggle competitions, data pipelines, predictive modeling, statistics."
-    keywords: ["data science", "datathon", "eda", "pandas", "statistics", "dataset", "jupyter", "kaggle", "big data", "etl", "data pipeline", "scikit learn"]
-    aliases: ["data science", "datascience"]
-    search_queries:
-      news: ["data science analytics trends 2026", "data science machine learning news"]
-      hackathons: ["data science Kaggle hackathon 2026"]
-    negative_indicators: []
-    is_active: true
-    zulip_channel: "Data Science IG"
-    email: "ds-digest@mulearn.org"
 
   - id: "data_analytics"
     name: "Data Analytics"
@@ -462,7 +478,6 @@ hackathon_keywords:
   - inference
   - model fine tuning
   - turing
-  Generative AI:
   - generative
   - llm
   - gpt
@@ -486,7 +501,6 @@ hackathon_keywords:
   - generative model
   - multimodal
   - text generation
-  Data Science:
   - data science
   - datathon
   - eda
@@ -505,7 +519,6 @@ hackathon_keywords:
   - data engineer
   - data analyst
   - data science contest
-  - nlp
   - natural language processing
   - scikit learn
   - feature engineering
@@ -1053,23 +1066,14 @@ hackathon_keywords:
 # Related IG mappings for curated fallback (single source of truth).
 related_igs:
   AI:
-  - Generative AI
-  - Data Science
-  - Web Development
-  Generative AI:
-  - AI
-  - Data Science
-  - Creative Design
-  Data Science:
   - Data Analytics
-  - AI
+  - Web Development
   - Data Structures and Algorithm
   Data Analytics:
-  - Data Science
   - AI
   - Data Structures and Algorithm
   Data Structures and Algorithm:
-  - Data Science
+  - AI
   - Cyber Security
   - General Tech
   Cyber Security:

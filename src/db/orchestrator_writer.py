@@ -73,49 +73,26 @@ def _fallback_summary(
     deadline: str | None = None,
     prize: str | None = None,
 ) -> str:
-    """Build a deterministic hackathon summary from structured metadata.
+    """Build a short, card-friendly summary.
 
-    Omits any field that is missing or a placeholder instead of rendering
-    "None", "Unknown", or empty labels.
+    The UI already shows platform, location, deadline and score as separate
+    fields, so repeating them in a full sentence only made cards long. Prefer
+    the real description, otherwise emit one compact metadata line.
     """
-    has_title = _is_summary_value(title)
-    has_ig = _is_summary_value(ig)
-    clean_title = str(title).strip() if has_title else ""
-    clean_ig = str(ig).strip() if has_ig else ""
-
-    if clean_title and clean_ig:
-        head = f"{clean_title} is a {clean_ig}-relevant hackathon"
-    elif clean_title:
-        head = f"{clean_title} is a hackathon"
-    elif clean_ig:
-        head = f"A {clean_ig}-relevant hackathon"
-    else:
-        head = "A hackathon"
-
-    if _is_summary_value(platform):
-        head += f" on {str(platform).strip()}"
-    if _is_summary_value(location):
-        head += f" hosted {str(location).strip()}"
-    if days_left is not None:
-        try:
-            days = int(days_left)  # type: ignore[arg-type]
-        except (TypeError, ValueError):
-            days = None
-        if days is not None and days >= 0:
-            head += f" with {days} day(s) left"
-    if _is_summary_value(deadline):
-        head += f", deadline {str(deadline).strip()}"
-    if _is_summary_value(prize):
-        head += f", prize {str(prize).strip()}"
-    head += "."
-
     if _is_summary_value(description):
         desc = " ".join(str(description).split())
-        if len(desc) > 200:
-            desc = desc[:197].rsplit(" ", 1)[0] + "..."
-        head += f" {desc}"
+        if len(desc) > 160:
+            desc = desc[:157].rsplit(" ", 1)[0].rstrip(",.;:") + "..."
+        return desc
 
-    return head
+    bits = []
+    if _is_summary_value(location):
+        bits.append(str(location).strip())
+    if _is_summary_value(platform):
+        bits.append(f"on {str(platform).strip()}")
+    if _is_summary_value(prize):
+        bits.append(f"prize {str(prize).strip()}")
+    return " ".join(bits)
 
 
 def _ensure_events_schema() -> None:

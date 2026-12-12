@@ -194,14 +194,14 @@ class TestRoutingPrecedence(unittest.TestCase):
 
         resolved = gm.resolve_email_recipients([
             {"ig": "ai", "email": "override@example.com"},
-            {"ig": "Generative AI", "email": "gen@example.com"},
+            {"ig": "Space", "email": "space@example.com"},
         ])
         # DB row wins over the registry address (real registry has ai-digest@).
         self.assertEqual(resolved["AI"], "override@example.com")
         # Registry-only addresses still flow (real registry emails).
         self.assertIn("Web Development", resolved)
         # DB-only IGs are added.
-        self.assertEqual(resolved["Generative AI"], "gen@example.com")
+        self.assertEqual(resolved["Space"], "space@example.com")
         # Empty input falls back to the registry base, not an error.
         self.assertEqual(gm.resolve_email_recipients([])["AI"],
                          "ai-digest@mulearn.org")

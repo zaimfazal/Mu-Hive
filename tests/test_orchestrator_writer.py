@@ -25,7 +25,7 @@ def _run(coro):
 
 
 class TestFallbackSummary(unittest.TestCase):
-    def test_full_metadata_included(self):
+    def test_description_preferred_and_short(self):
         from src.db.orchestrator_writer import _fallback_summary
 
         summary = _fallback_summary(
@@ -38,18 +38,24 @@ class TestFallbackSummary(unittest.TestCase):
             deadline="2026-10-10",
             prize="₹50,000",
         )
-        self.assertIsInstance(summary, str)
-        for token in [
-            "AI Hackathon",
-            "AI-relevant hackathon",
-            "Devfolio",
-            "Online",
-            "3 day(s) left",
-            "2026-10-10",
-            "₹50,000",
-            "48-hour build sprint",
-        ]:
-            self.assertIn(token, summary)
+        self.assertEqual(summary, "A 48-hour build sprint for ML hackers.")
+
+    def test_long_description_is_truncated(self):
+        from src.db.orchestrator_writer import _fallback_summary
+
+        summary = _fallback_summary(
+            "AI Hackathon", "AI", description="word " * 100
+        )
+        self.assertLessEqual(len(summary), 160)
+        self.assertTrue(summary.endswith("..."))
+
+    def test_metadata_line_is_compact(self):
+        from src.db.orchestrator_writer import _fallback_summary
+
+        summary = _fallback_summary("AI Hackathon", "AI", "Devfolio", "Online", 3, prize="₹50,000")
+        self.assertEqual(summary, "Online on Devfolio prize ₹50,000")
+        self.assertNotIn("AI-relevant hackathon", summary)
+        self.assertNotIn("day(s) left", summary)
 
     def test_missing_fields_omitted(self):
         from src.db.orchestrator_writer import _fallback_summary
@@ -64,21 +70,16 @@ class TestFallbackSummary(unittest.TestCase):
             deadline="TBA",
             prize="",
         )
-        self.assertIsInstance(summary, str)
-        self.assertIn("AI Hackathon", summary)
+        self.assertEqual(summary, "")
         for banned in ["None", "Unknown", "N/A", "TBA", "  "]:
             self.assertNotIn(banned, summary)
-        self.assertNotIn(" on ", summary)
-        self.assertNotIn("hosted", summary)
-        self.assertNotIn("prize", summary)
-        self.assertNotIn("deadline", summary)
 
     def test_placeholder_title_not_rendered(self):
         from src.db.orchestrator_writer import _fallback_summary
 
         summary = _fallback_summary("Unknown", "AI", "Devfolio", "Online", 5)
+        self.assertEqual(summary, "Online on Devfolio")
         self.assertNotIn("Unknown", summary)
-        self.assertIn("AI-relevant hackathon", summary)
 
 
 class TestIngestionUsesNoLLM(unittest.TestCase):

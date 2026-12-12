@@ -108,7 +108,10 @@ def export(output: Path) -> dict:
         ):
             continue  # undated and stale: cannot tell if still open
         for raw_name in ig_names:
-            name = lookup.get(str(raw_name).strip().lower())
+            # Legacy rows may still carry merged IG names (e.g. "Data Science").
+            name = registry.normalize(raw_name) or lookup.get(
+                str(raw_name).strip().lower()
+            )
             if not name:
                 continue
             bucket = "news" if str(row.get("category", "")).lower() == "news" else "events"
