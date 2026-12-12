@@ -2,7 +2,7 @@ name: Publish site
 
 on:
   schedule:
-    - cron: "0 16 * * 0" # Sunday, an hour after the upstream scraper
+    - cron: "0 1 * * *" # Daily 6:30 AM IST, after the 00:30 UTC scraper
   workflow_dispatch:
 
 permissions:
