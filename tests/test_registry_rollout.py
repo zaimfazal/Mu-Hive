@@ -141,6 +141,12 @@ class TestSearchPlan(unittest.TestCase):
             self.assertFalse(readiness["Queryless IG"]["queries"])
             self.assertFalse(readiness["Queryless IG"]["feeds"])
 
+    def test_hackathon_queries_are_year_anchored(self):
+        """Unanchored queries return evergreen blogs, not upcoming listings."""
+        for ig_name, categories in InterestGroupRegistry().search_plan().items():
+            for query in categories.get("hackathons", []):
+                self.assertRegex(query, r"\b20\d{2}\b", f"{ig_name}: {query}")
+
     def test_per_ig_query_cap(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = _write_registry(tmp, [{"name": "AI"}])

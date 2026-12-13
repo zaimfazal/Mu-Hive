@@ -9,7 +9,9 @@ without requiring code modifications.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 import yaml
@@ -143,11 +145,19 @@ class InterestGroupRegistry:
         report them, never invent queries.
         """
         plan: dict[str, dict[str, list[str]]] = {}
+        year = str(datetime.now(timezone.utc).year)
         for ig in self.all_active():
             queries = ig.search_queries or {}
             entry: dict[str, list[str]] = {}
             for category in ("news", "hackathons"):
                 items = [q.strip() for q in (queries.get(category) or []) if q and q.strip()]
+                if category == "hackathons":
+                    # Year-anchor hackathon queries so results are upcoming
+                    # listings instead of evergreen "what is a hackathon" blogs.
+                    items = [
+                        q if re.search(r"\b20\d{2}\b", q) else f"{q} {year}"
+                        for q in items
+                    ]
                 capped = items[:max(0, max_queries_per_ig)]
                 if capped:
                     entry[category] = capped
