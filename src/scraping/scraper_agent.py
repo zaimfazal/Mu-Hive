@@ -164,6 +164,21 @@ async def l2_playwright(url: str, browser) -> tuple | None:
 from src.scraping.firecrawl_tool import firecrawl_extract
 
 # ── Core scraping logic with structured output ────────────────────────────────────────────────────
+# Hard ceiling per URL: Playwright page calls and the Firecrawl SDK can wait
+# without bound on a broken page, and one stuck task used to freeze the whole
+# daily run (asyncio.gather waits for every task).
+SCRAPE_BUDGET = 120  # seconds
+
+
+async def _bounded_scrape(url: str, browser=None):
+    """scrape_url with a wall-clock ceiling; a stuck page becomes a failure."""
+    try:
+        return await asyncio.wait_for(scrape_url(url, browser), timeout=SCRAPE_BUDGET)
+    except asyncio.TimeoutError:
+        logger.warning(f"  [Timeout:{url[:50]}] gave up after {SCRAPE_BUDGET}s")
+        return None
+
+
 async def scrape_url(url: str, browser=None) -> dict | None:
     """
     Scrape a URL, returning full text.
@@ -248,7 +263,7 @@ async def run_scraper_agent(limit: int = SCRAPE_LIMIT):
                 stats["spam_filtered"] += 1
                 return
 
-            result = await scrape_url(link, browser)
+            result = await _bounded_scrape(link, browser)
 
             if not result:
                 current_data["retry_count"] = retry_count + 1
@@ -431,7 +446,7 @@ async def run_rss_agent():
                             separator=' ', strip=True
                         )
 
-                    result = await scrape_url(link, browser)
+                    result = await _bounded_scrape(link, browser)
 
                     # Extract published timestamp for recency bonus in intelligence agent
                     import calendar

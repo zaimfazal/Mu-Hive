@@ -9,6 +9,8 @@ jobs:
   run-scraper:
     # ubuntu-latest moved to 26.04, which Playwright 1.58 does not support yet.
     runs-on: ubuntu-24.04
+    # Fail fast instead of sitting idle if a future run wedges.
+    timeout-minutes: 150
 
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
