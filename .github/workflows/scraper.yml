@@ -12,8 +12,9 @@ jobs:
 
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      # 90 docs/day: ~68 newest dated articles + ~22 discovery pages.
-      INTELLIGENCE_MAX_DOCS_PER_RUN: 90
+      # 180 docs/day: ~135 newest dated articles + ~45 discovery pages.
+      # Groq TPD (~185k usable) gates the run before any hard 429.
+      INTELLIGENCE_MAX_DOCS_PER_RUN: 180
       # Registry-driven discovery fills hackathon/news gaps for niche IGs.
       SEARCH_ENABLED: "true"
       SEARCH_MAX_RESULTS_PER_QUERY: 2
