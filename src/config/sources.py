@@ -302,6 +302,19 @@ SOURCE_PRIORITY = {
     "Firecrawl": 1,     # Firecrawl scraped — direct source
 }
 
+# Model/product release sources that must not be missed by the daily
+# classification cap, even when a same-day feed flush outnumbers them.
+RELEASE_DOMAINS = [
+    "openai.com",
+    "deepmind.google",
+    "anthropic.com",
+    "huggingface.co",
+    "blog.google",
+    "blogs.nvidia.com",
+    "ai.meta.com",
+    "meta.ai",
+]
+
 # First-party domains that get an extra scoring boost.
 # Items from these domains are more likely to be original announcements.
 FIRST_PARTY_DOMAINS = [

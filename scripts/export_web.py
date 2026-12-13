@@ -170,7 +170,8 @@ def export(output: Path) -> dict:
                 "events": events_for_ig[:12],
                 "news": sorted(
                     by_ig[ig.name]["news"],
-                    key=lambda n: n["published_at"] or "",
+                    # Highest-scored stories first so major releases survive the cap.
+                    key=lambda n: (n["score"] or 0, n["published_at"] or ""),
                     reverse=True,
                 )[:12],
             }

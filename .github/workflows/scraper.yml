@@ -12,8 +12,11 @@ jobs:
 
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      # 90/day drains fresh RSS intake across all IGs (~15k tokens per 30 docs).
+      # 90 docs/day: ~68 newest dated articles + ~22 discovery pages.
       INTELLIGENCE_MAX_DOCS_PER_RUN: 90
+      # Registry-driven discovery fills hackathon/news gaps for niche IGs.
+      SEARCH_ENABLED: "true"
+      SEARCH_MAX_RESULTS_PER_QUERY: 2
       GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
       GMAIL_SENDER: ${{ secrets.GMAIL_SENDER }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}

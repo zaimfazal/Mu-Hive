@@ -208,27 +208,60 @@ class DatabaseFacade:
     def get_unprocessed_for_intelligence(self, limit=15):
         """Fetch items that are scraped but not yet evaluated by LLM.
 
-        First-party vendor posts (OpenAI, DeepMind, Anthropic...) outrank
-        aggregator traffic: they are the model/product releases users look
-        for, and a 90-doc daily cap cannot classify the whole feed intake.
-        """
-        from src.config.sources import FIRST_PARTY_DOMAINS
+        Two tracks share the cap so neither starves the other:
 
-        first_party = "|".join(re.escape(domain) for domain in FIRST_PARTY_DOMAINS)
-        query = """
-            SELECT * FROM scraped_data
-            WHERE status = 'scraped'
+        * Dated articles. The two newest per interest group go first so a
+          high-volume group (AI) cannot consume the whole cap, then model
+          release sources from the last week, then plain publication recency.
+          Feed scrape order is not publication order, so a same-day flush
+          used to bury releases like a new GPT version past the daily cap.
+        * Undated pages (web discovery results such as hackathon listings)
+          get a reserved quarter of the cap, newest scrape first, instead of
+          competing with 1k+ dated backlog rows they can never beat.
         """
-        params = []
-        query, params = self._append_orchestrator_time_filter(query, params, column="scraped_at")
-        query += """
+        from src.config.sources import RELEASE_DOMAINS
+
+        releases = "|".join(re.escape(domain) for domain in RELEASE_DOMAINS)
+        release_cutoff = int(datetime.now(timezone.utc).timestamp()) - 7 * 86400
+
+        dated = """
+            SELECT id, title, url, ig, source, status, scrape_layer, scraped_at,
+                   data, zulip_sent, needs_enrichment
+            FROM (
+                SELECT d.*,
+                       (d.data->>'published_at')::bigint AS _pub,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY d.ig
+                           ORDER BY (d.data->>'published_at')::bigint DESC
+                       ) AS _ig_rank
+                FROM scraped_data d
+                WHERE d.status = 'scraped'
+                  AND d.data->>'published_at' ~ '^[0-9]{9,}$'
+        """
+        dated, dated_params = self._append_orchestrator_time_filter(
+            dated, [], column="d.scraped_at"
+        )
+        dated += """
+            ) q
             ORDER BY
-                CASE WHEN source = 'RSS' THEN 0 ELSE 1 END,
-                CASE WHEN url ~* %s THEN 0 ELSE 1 END,
-                scraped_at DESC
-            LIMIT %s;
+                CASE WHEN _ig_rank <= 2 THEN 0 ELSE 1 END,
+                CASE WHEN url ~* %s AND _pub > %s THEN 0 ELSE 1 END,
+                _pub DESC
+            LIMIT %s
         """
-        params.extend([first_party, limit])
+        dated_quota = max(0, limit - max(1, limit // 4))
+        dated_params.extend([releases, release_cutoff, dated_quota])
+
+        undated = "SELECT * FROM scraped_data WHERE status = 'scraped' " \
+                  "AND NOT (data->>'published_at' ~ '^[0-9]{9,}$')"
+        undated, undated_params = self._append_orchestrator_time_filter(
+            undated, [], column="scraped_at"
+        )
+        undated += " ORDER BY scraped_at DESC LIMIT %s"
+        undated_params.append(max(1, limit // 4))
+
+        query = f"({dated}) UNION ALL ({undated})"
+        params = dated_params + undated_params
 
         with db_conn.get_cursor(factory=RealDictCursor) as cur:
             cur.execute(query, tuple(params))

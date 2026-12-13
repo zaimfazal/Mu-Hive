@@ -50,7 +50,7 @@ class OpportunityIntelligence(BaseModel):
     )
     summary: str | None = Field(
         default=None,
-        description="Write a crisp 1-sentence summary of the article if it is relevant. Return null if is_relevant is False."
+        description="Write a crisp 1-sentence summary of the article in at most 160 characters if it is relevant. Return null if is_relevant is False."
     )
 
     @field_validator("ig_tags")

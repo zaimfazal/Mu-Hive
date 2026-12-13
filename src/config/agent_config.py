@@ -61,12 +61,13 @@ if OPENROUTER_API_KEY:
         api_key=OPENROUTER_API_KEY,
         base_url="https://openrouter.ai/api/v1",
     )
+    openrouter_model_name = os.getenv("OPENROUTER_MODEL", "google/gemini-2.5-flash-lite")
     openrouter_model = OpenAIModel(
-        model_name="google/gemini-2.5-flash",
+        model_name=openrouter_model_name,
         provider=openrouter_provider,
     )
     fallback_models.append(openrouter_model)
-    logger.info("OpenRouter fallback enabled (google/gemini-2.5-flash)")
+    logger.info(f"OpenRouter fallback enabled ({openrouter_model_name})")
 
 from src.utils.groq_quota import groq_quota_available, parse_and_record_groq_usage
 
@@ -109,7 +110,7 @@ if fallback_models:
     model = QuotaAwareFallbackModel(primary_model, *fallback_models, fallback_on=[_should_fallback])
     names = list(chain_names)
     if OPENROUTER_API_KEY:
-        names.append("openrouter/gemini-2.5-flash")
+        names.append(f"openrouter/{openrouter_model_name}")
     logger.info(f"LLM configured with fallback chain: {' -> '.join(names)}")
 else:
     model = primary_model
