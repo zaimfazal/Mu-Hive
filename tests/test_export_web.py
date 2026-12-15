@@ -85,3 +85,11 @@ def test_summary_drops_link_roundup_noise():
         export_web._summary(f"A useful release. {noisy}")
         == "A useful release."
     )
+    assert (
+        export_web._summary("Big news today. Continue reading on UX Planet ›")
+        == "Big news today."
+    )
+    assert (
+        export_web._summary("Short take. The post Thing appeared first on Site .")
+        == "Short take."
+    )

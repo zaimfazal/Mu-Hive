@@ -22,6 +22,10 @@ HN_NOISE_RE = re.compile(
     r"(?=(?:Article URL|Comments URL|Points|#\s*Comments)\s*:|$)",
     re.IGNORECASE,
 )
+FEED_TAIL_RE = re.compile(
+    r"\s*(?:Continue reading.*|The post .*? appeared first on .*?|Read more.*)$",
+    re.IGNORECASE,
+)
 NEWS_MAX_AGE_DAYS = 30
 
 
@@ -44,7 +48,8 @@ def _summary(value):
     text = _text(value)
     if not text:
         return None
-    cleaned = re.sub(r"\s+", " ", HN_NOISE_RE.sub(" ", text)).strip(" ·|-—")
+    cleaned = re.sub(r"\s+", " ", HN_NOISE_RE.sub(" ", text)).strip(" ·|—")
+    cleaned = FEED_TAIL_RE.sub("", cleaned).strip(" ·|—»›-")
     return cleaned or None
 
 
