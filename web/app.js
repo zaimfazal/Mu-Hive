@@ -5,7 +5,8 @@
 
   const els = {
     search: $("search"),
-    chips: $("groupChips"),
+    rail: $("railList"),
+    select: $("groupSelect"),
     status: $("resultStatus"),
     reset: $("resetFilters"),
     groups: $("groups"),
@@ -18,26 +19,24 @@
     statEvents: $("statEvents"),
     statNews: $("statNews"),
     statUpdated: $("statUpdated"),
-    statUpdatedNote: $("statUpdatedNote"),
+    toolbar: $("toolbar"),
   };
 
   const categoryButtons = [...document.querySelectorAll(".segment[data-category]")];
   const state = { query: "", category: "all", group: "all", ready: false };
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const dateFmt = new Intl.DateTimeFormat(undefined, {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
-  const timeFmt = new Intl.DateTimeFormat(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
-  function el(tag, className, text) {
+  function el(tag, className, textContent) {
     const node = document.createElement(tag);
     if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = String(text);
+    if (textContent !== undefined && textContent !== null) node.textContent = String(textContent);
     return node;
   }
 
@@ -63,9 +62,7 @@
   }
 
   function asList(value) {
-    return Array.isArray(value)
-      ? value.filter((item) => item && typeof item === "object")
-      : [];
+    return Array.isArray(value) ? value.filter((item) => item && typeof item === "object") : [];
   }
 
   function text(value, fallback = "") {
@@ -74,12 +71,6 @@
 
   function formatScore(score) {
     return Number.isInteger(score) ? String(score) : score.toFixed(1);
-  }
-
-  function arrow() {
-    const span = el("span", "cta__arrow", "↗");
-    span.setAttribute("aria-hidden", "true");
-    return span;
   }
 
   function setLink(anchor, url) {
@@ -95,6 +86,12 @@
       .toLowerCase();
   }
 
+  function arrow() {
+    const span = el("span", "cta__arrow", "↗");
+    span.setAttribute("aria-hidden", "true");
+    return span;
+  }
+
   function deadlineEl(event) {
     const dateText = formatDay(event.deadline);
     const days = Number.isFinite(event.days_left) ? Math.trunc(event.days_left) : null;
@@ -103,25 +100,20 @@
     const wrap = el("span", "meta__item meta__deadline");
 
     if (dateText) {
-      wrap.append("Closes ");
       const time = el("time", "", dateText);
       time.dateTime = String(event.deadline);
       wrap.append(time);
     }
 
     if (days !== null) {
-      if (dateText) wrap.append("·");
       const left = el(
         "span",
         "days",
-        days < 0
-          ? "Closed"
-          : days === 0
-            ? "Last day"
-            : `${days} day${days === 1 ? "" : "s"} left`,
+        days < 0 ? "Closed" : days === 0 ? "Last day" : `${days}d left`,
       );
       if (days < 0) left.classList.add("days--closed");
       else if (days <= 7) left.classList.add("days--urgent");
+      if (dateText) left.title = days < 0 ? "Deadline passed" : `${days} days left`;
       wrap.append(left);
     }
 
@@ -142,7 +134,7 @@
     setLink(card, url);
 
     const top = el("div", "card__top");
-    top.append(el("span", "pill pill--event", category));
+    top.append(el("span", "tag tag--event", category));
     if (platform) top.append(el("span", "card__source", platform));
 
     card.append(top, el("h4", "card__title", title));
@@ -161,10 +153,7 @@
       star.setAttribute("aria-hidden", "true");
       score.append(star, document.createTextNode(` ${formatScore(event.score)}`));
       score.title = "Relevance score out of 10";
-      score.setAttribute(
-        "aria-label",
-        `Relevance score ${formatScore(event.score)} out of 10`,
-      );
+      score.setAttribute("aria-label", `Relevance score ${formatScore(event.score)} out of 10`);
       foot.append(score);
     }
 
@@ -199,8 +188,7 @@
     setLink(card, url);
 
     const top = el("div", "card__top");
-    top.append(el("span", "pill pill--news", "News"));
-    top.append(el("span", "card__source", source));
+    top.append(el("span", "tag tag--news", "News"), el("span", "card__source", source));
 
     card.append(top, el("h4", "card__title", title));
     if (summary) card.append(el("p", "card__summary", summary));
@@ -220,43 +208,49 @@
     card.append(foot);
 
     card.dataset.category = "news";
-    card.dataset.search = searchable(
-      groupName,
-      groupDescription,
-      title,
-      summary,
-      source,
-    );
+    card.dataset.search = searchable(groupName, groupDescription, title, summary, source);
     return card;
   }
 
-  function makeChip(value, label) {
-    const chip = el("button", "chip", label);
-    chip.type = "button";
-    chip.dataset.group = value;
-    chip.setAttribute("aria-pressed", String(value === state.group));
-    return chip;
+  function renderRail(groups) {
+    const fragment = document.createDocumentFragment();
+    groups.forEach((group, index) => {
+      const item = el("li", "rail__item");
+      const link = el("a", "rail__link");
+      link.href = `#group-${index}`;
+      link.dataset.goto = `group-${index}`;
+      link.dataset.group = group.id;
+      link.append(
+        el("span", "rail__num", String(index + 1).padStart(2, "0")),
+        el("span", "rail__name", group.name),
+        el("span", "rail__count", group.events.length + group.news.length),
+      );
+      item.append(link);
+      fragment.append(item);
+    });
+    els.rail.replaceChildren(fragment);
   }
 
-  function renderChips(groups) {
+  function renderSelect(groups) {
     const fragment = document.createDocumentFragment();
-    fragment.append(makeChip("all", "All groups"));
+    const all = el("option", "", "All groups");
+    all.value = "all";
+    fragment.append(all);
     groups.forEach((group) => {
-      fragment.append(makeChip(group.id, group.name));
+      const option = el("option", "", group.name);
+      option.value = group.id;
+      fragment.append(option);
     });
-    els.chips.replaceChildren(fragment);
+    els.select.replaceChildren(fragment);
+    els.select.value = state.group;
   }
 
   function renderBlock(kind, title, cards) {
     const block = el("div", "group__block");
     const heading = el("h3", "group__subhead");
-    heading.append(
-      el("span", "", title),
-      document.createTextNode(" "),
-      el("span", "group__count", cards.length),
-    );
+    heading.append(el("span", "", title), el("span", "group__count", cards.length));
 
-    const grid = el("div", "cards");
+    const grid = el("div", "cards" + (kind === "news" ? " cards--news" : ""));
     cards.forEach((card) => grid.append(card));
 
     block.append(heading, grid);
@@ -266,30 +260,32 @@
 
   function renderGroup(group, index) {
     const section = el("section", "group");
+    section.id = `group-${index}`;
     section.dataset.group = group.id;
+    section.style.setProperty("--hue", String(Math.round((index * 137.508 + 188) % 360)));
+    section.style.setProperty("--i", String(Math.min(index, 7)));
     section.setAttribute("aria-labelledby", `group-${index}-title`);
 
     const head = el("header", "group__head");
-    const titleWrap = el("div", "group__title");
-    titleWrap.append(
-      el("p", "group__kicker", `Interest group ${String(index + 1).padStart(2, "0")}`),
+    const kicker = el("p", "group__kicker");
+    kicker.append(
+      el("span", "group__num", String(index + 1).padStart(2, "0")),
+      el("span", "group__kicker-text", "Interest group"),
     );
 
-    const heading = el("h2", "", group.name);
+    const heading = el("h2", "group__name", group.name);
     heading.id = `group-${index}-title`;
-    titleWrap.append(heading);
 
-    if (group.description) {
-      titleWrap.append(el("p", "group__desc", group.description));
-    }
-
-    const meta = el("div", "group__meta");
+    const meta = el("p", "group__meta");
     meta.append(
-      el("span", "meta-pill", `${group.events.length} event${group.events.length === 1 ? "" : "s"}`),
-      el("span", "meta-pill", `${group.news.length} news`),
+      el("span", "", `${group.events.length} event${group.events.length === 1 ? "" : "s"}`),
+      el("span", "", "·"),
+      el("span", "", `${group.news.length} news`),
     );
 
-    head.append(titleWrap, meta);
+    head.append(kicker);
+    head.append(heading, meta);
+    if (group.description) head.append(el("p", "group__desc", group.description));
     section.append(head);
 
     const eventCards = group.events
@@ -299,18 +295,14 @@
       .map((item) => newsCard(item, group.name, group.description))
       .filter(Boolean);
 
-    if (eventCards.length) {
-      section.append(renderBlock("events", "Upcoming events", eventCards));
-    }
-    if (newsCards.length) {
-      section.append(renderBlock("news", "Latest news", newsCards));
-    }
+    if (eventCards.length) section.append(renderBlock("events", "Upcoming events", eventCards));
+    if (newsCards.length) section.append(renderBlock("news", "Latest news", newsCards));
     if (!eventCards.length && !newsCards.length) {
       section.append(
         el(
           "p",
           "group__empty",
-          "Nothing curated for this group this week — check back after the next run.",
+          "No live items this week.",
         ),
       );
     }
@@ -330,19 +322,18 @@
       }));
   }
 
-  function updateStats(groups, eventCount, newsCount, generatedAt) {
-    els.statGroups.textContent = String(groups);
+  function updateStats(groupCount, eventCount, newsCount, generatedAt) {
+    els.statGroups.textContent = String(groupCount);
     els.statEvents.textContent = String(eventCount);
     els.statNews.textContent = String(newsCount);
 
     const updated = parseDate(generatedAt);
     if (updated) {
-      els.statUpdated.textContent = dateFmt.format(updated);
-      els.statUpdatedNote.textContent = `Last updated · ${timeFmt.format(updated)}`;
+      els.statUpdated.textContent = `${dateFmt.format(updated)} · ${timeFmt.format(updated)}`;
       els.statUpdated.title = updated.toLocaleString();
     } else {
-      els.statUpdated.textContent = "—";
-      els.statUpdatedNote.textContent = "Last updated";
+      els.statUpdated.textContent = "Not yet refreshed";
+      els.statUpdated.removeAttribute("title");
     }
   }
 
@@ -356,15 +347,30 @@
     groups.forEach((group, index) => fragment.append(renderGroup(group, index)));
     els.groups.replaceChildren(fragment);
 
-    renderChips(groups);
-    const eventCount = groups.reduce((sum, group) => sum + group.events.length, 0);
-    const newsCount = groups.reduce((sum, group) => sum + group.news.length, 0);
-    updateStats(groups.length, eventCount, newsCount, data.generated_at);
+    renderRail(groups);
+    renderSelect(groups);
+    updateStats(
+      groups.length,
+      groups.reduce((sum, group) => sum + group.events.length, 0),
+      groups.reduce((sum, group) => sum + group.news.length, 0),
+      data.generated_at,
+    );
 
     state.ready = true;
     els.loading.hidden = true;
     els.error.hidden = true;
     applyFilters();
+    observeGroups();
+
+    // Deep links land after the fetch, so the browser cannot scroll on its own.
+    if (location.hash) {
+      requestAnimationFrame(() => {
+        const target = document.getElementById(location.hash.slice(1));
+        if (target && target.classList.contains("group")) {
+          target.scrollIntoView({ block: "start" });
+        }
+      });
+    }
   }
 
   function syncControls() {
@@ -373,9 +379,7 @@
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-pressed", String(active));
     });
-    els.chips.querySelectorAll(".chip").forEach((chip) => {
-      chip.setAttribute("aria-pressed", String(chip.dataset.group === state.group));
-    });
+    els.select.value = state.group;
     els.reset.hidden = !isFiltered();
   }
 
@@ -383,10 +387,15 @@
     return state.query !== "" || state.category !== "all" || state.group !== "all";
   }
 
+  function matchesGroup(link) {
+    return state.group === "all" || link.dataset.group === state.group;
+  }
+
   function applyFilters() {
     if (!state.ready) return;
 
     const query = state.query.trim().toLowerCase();
+    const narrowing = query !== "" || state.category !== "all";
     let visibleGroups = 0;
     let visibleEvents = 0;
     let visibleNews = 0;
@@ -418,24 +427,33 @@
         sectionCount += blockCount;
       });
 
-      section.hidden = sectionCount === 0;
+      // Empty groups still show their band, so the index stays honest.
+      section.hidden = !groupMatches || (narrowing && sectionCount === 0);
       if (sectionCount > 0) visibleGroups += 1;
     });
 
+    els.rail.querySelectorAll(".rail__link").forEach((link) => {
+      link.classList.toggle("is-dim", !matchesGroup(link));
+    });
+
     const visibleTotal = visibleEvents + visibleNews;
-    els.empty.hidden = visibleTotal > 0;
-    els.groups.hidden = visibleTotal === 0;
+    els.empty.hidden = visibleTotal > 0 || !narrowing;
+    els.groups.hidden = false;
     els.reset.hidden = !isFiltered();
 
     if (visibleTotal === 0) {
-      els.status.textContent = "No matches — try a broader search or clear the filters.";
+      els.status.textContent = narrowing
+        ? "No matches — try a broader search or clear the filters."
+        : state.group === "all"
+          ? "Nothing live in any group right now."
+          : "Nothing live for this group yet — it refreshes with the next morning run.";
     } else if (!isFiltered()) {
-      els.status.textContent = `Showing ${visibleEvents} events and ${visibleNews} news items across ${visibleGroups} interest groups.`;
+      els.status.textContent = `${visibleEvents} events and ${visibleNews} news across ${visibleGroups} interest groups.`;
     } else {
       const parts = [];
       if (visibleEvents) parts.push(`${visibleEvents} event${visibleEvents === 1 ? "" : "s"}`);
       if (visibleNews) parts.push(`${visibleNews} news item${visibleNews === 1 ? "" : "s"}`);
-      els.status.textContent = `Showing ${parts.join(" and ")} across ${visibleGroups} interest group${visibleGroups === 1 ? "" : "s"}.`;
+      els.status.textContent = `${parts.join(" and ")} across ${visibleGroups} interest group${visibleGroups === 1 ? "" : "s"}.`;
     }
   }
 
@@ -447,6 +465,25 @@
     syncControls();
     applyFilters();
     els.search.focus();
+  }
+
+  function gotoGroup(id) {
+    if (state.group !== "all") {
+      state.group = "all";
+      syncControls();
+      applyFilters();
+    }
+    const target = document.getElementById(id);
+    if (!target) return;
+    // Long jumps read better as instant; short ones can glide.
+    const distance = Math.abs(target.getBoundingClientRect().top);
+    const instant =
+      reducedMotion.matches || distance > window.innerHeight * 1.5;
+    target.scrollIntoView({
+      behavior: instant ? "auto" : "smooth",
+      block: "start",
+    });
+    history.replaceState(null, "", `#${id}`);
   }
 
   function showError(error) {
@@ -462,7 +499,6 @@
     els.statEvents.textContent = "—";
     els.statNews.textContent = "—";
     els.statUpdated.textContent = "—";
-    els.statUpdatedNote.textContent = "Last updated";
     els.statUpdated.removeAttribute("title");
   }
 
@@ -472,7 +508,7 @@
     els.empty.hidden = true;
     els.groups.hidden = true;
     els.loading.hidden = false;
-    els.status.textContent = "Loading the weekly digest…";
+    els.status.textContent = "Loading the digest…";
 
     try {
       const response = await fetch("data.json", { cache: "no-store" });
@@ -489,6 +525,29 @@
     }
   }
 
+  let spyObserver = null;
+
+  function observeGroups() {
+    if (spyObserver) spyObserver.disconnect();
+    if (!("IntersectionObserver" in window)) return;
+
+    spyObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          els.rail.querySelectorAll(".rail__link").forEach((link) => {
+            const active = link.dataset.goto === entry.target.id;
+            if (active) link.setAttribute("aria-current", "true");
+            else link.removeAttribute("aria-current");
+          });
+        });
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+
+    els.groups.querySelectorAll(".group").forEach((section) => spyObserver.observe(section));
+  }
+
   categoryButtons.forEach((button) => {
     button.addEventListener("click", () => {
       state.category = button.dataset.category;
@@ -497,12 +556,17 @@
     });
   });
 
-  els.chips.addEventListener("click", (event) => {
-    const chip = event.target.closest("button.chip");
-    if (!chip) return;
-    state.group = chip.dataset.group;
+  els.select.addEventListener("change", () => {
+    state.group = els.select.value;
     syncControls();
     applyFilters();
+  });
+
+  els.rail.addEventListener("click", (event) => {
+    const link = event.target.closest(".rail__link");
+    if (!link) return;
+    event.preventDefault();
+    gotoGroup(link.dataset.goto);
   });
 
   els.search.addEventListener("input", () => {
@@ -510,6 +574,23 @@
     syncControls();
     applyFilters();
   });
+
+  document.addEventListener("keydown", (event) => {
+    const typing = /^(input|textarea|select)$/i.test(event.target.tagName);
+    if (event.key === "/" && !typing) {
+      event.preventDefault();
+      els.search.focus();
+    } else if (event.key === "Escape" && event.target === els.search) {
+      els.search.blur();
+      if (els.search.value) clearFilters();
+    }
+  });
+
+  const onScroll = () => {
+    els.toolbar.classList.toggle("is-stuck", window.scrollY > 8);
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
 
   els.reset.addEventListener("click", clearFilters);
   els.retry.addEventListener("click", load);

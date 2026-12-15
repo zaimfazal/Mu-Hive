@@ -17,6 +17,11 @@ from src.db.connection import db_conn
 
 TAG_RE = re.compile(r"<[^>]+>")
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}")
+HN_NOISE_RE = re.compile(
+    r"(?:Article URL|Comments URL|Points|#\s*Comments)\s*:.*?"
+    r"(?=(?:Article URL|Comments URL|Points|#\s*Comments)\s*:|$)",
+    re.IGNORECASE,
+)
 NEWS_MAX_AGE_DAYS = 30
 
 
@@ -32,6 +37,15 @@ def _text(value):
         return None
     text = html.unescape(TAG_RE.sub(" ", str(value)))
     return re.sub(r"\s+", " ", text).strip() or None
+
+
+def _summary(value):
+    """Drop link-roundup metadata that sometimes leaks into a generated summary."""
+    text = _text(value)
+    if not text:
+        return None
+    cleaned = re.sub(r"\s+", " ", HN_NOISE_RE.sub(" ", text)).strip(" ·|-—")
+    return cleaned or None
 
 
 def _deadline_and_days_left(row: dict) -> tuple[str | None, int | None]:
@@ -77,7 +91,7 @@ def _clean_event(row: dict, source: str | None, epoch=None) -> dict:
     deadline, days_left = _deadline_and_days_left(row)
     return {
         "title": _text(row.get("title")),
-        "summary": _text(row.get("summary")),
+        "summary": _summary(row.get("summary")),
         "url": row.get("apply_link"),
         "category": _text(row.get("category")),
         "platform": _text(row.get("platform")),

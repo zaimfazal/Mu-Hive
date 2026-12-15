@@ -73,3 +73,15 @@ def test_export_groups_events_and_news_by_interest_group(tmp_path, monkeypatch):
     assert [n["title"] for n in groups["AI"]["news"]] == ["Legacy story"]
     assert "Ancient" not in [n["title"] for n in groups["AI"]["news"]]
     assert (tmp_path / "data.json").exists()
+
+
+def test_summary_drops_link_roundup_noise():
+    noisy = (
+        "Article URL: https://example.com/post Comments URL: "
+        "https://news.ycombinator.com/item?id=1 Points: 212 # Comments: 88"
+    )
+    assert export_web._summary(noisy) is None
+    assert (
+        export_web._summary(f"A useful release. {noisy}")
+        == "A useful release."
+    )
