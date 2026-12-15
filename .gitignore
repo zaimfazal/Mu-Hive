@@ -288,3 +288,4 @@ __pycache__/
 
 # web/data.json is generated weekly from the database by scripts/export_web.py
 web/data.json
+.vercel
